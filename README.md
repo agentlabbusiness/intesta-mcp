@@ -75,6 +75,28 @@ never financial advice.** Verify the signature against
 - A0 means claimed, not independently verified. An unlisted domain has unknown status, not failed verification. If the registry is unavailable or current proof is required and not supplied, do not infer a positive result.
 - Verify a signed `check_trust` response against Intesta's [public signing key](https://intesta.io/.well-known/intesta-key), and do not modify the signed payload before verification. See the [trust ladder and agent guidance](https://intesta.io/api/v1/trust-ladder).
 
+### Monthly domain monitoring (when enabled by the Intesta registry)
+
+The optional signed `domain_control` object records domain proof separately
+from public facts. If the object is absent, do not report the domain as under
+monthly monitoring. Use `checked_at` for the original successful proof and
+`last_checked_at` for the latest matching marker, when present.
+
+| Registry result | What to show or do |
+|---|---|
+| A0 / claimed | A record exists, but do not show verified domain control. |
+| Recorded proof, no monthly status | Show the last verification date as historical evidence, not ongoing monitoring. |
+| `verified_once` with `mode: monthly_recheck` | Show the original verification and latest matching marker dates, if present. It is not continuous proof. |
+| `reverification_required` | Do not show a green badge. The original marker no longer matches after confirmation; this is not proof of a change of legal ownership. |
+| Unknown or unavailable evidence | Do not guess or treat the domain as failed. A temporary timeout is not revocation. |
+
+The Intesta Cabinet offers **A: DNSSEC-validated TXT** or **B: an exact HTTPS
+marker**, where supported. The owner selects a method and keeps that marker in
+place. The registry checks the enrolled marker on a 30-day cadence; it does not
+switch routes during an outage. Changes to ordinary DNS or old business facts
+do not by themselves remove a domain badge. MCP reports the registry's result;
+it does not reverify domains on its own.
+
 ## Passport compatibility
 
 The client prefers the complete registry-issued passport when the HTTP producer
