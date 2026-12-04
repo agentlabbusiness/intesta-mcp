@@ -20,7 +20,7 @@ and never upgrades either.
 | Tool | What it answers |
 |---|---|
 | `check_trust(domain, purpose="payment")` | **One call, one decision, any domain.** `known`, `level` A0..A4, `attested` (true only at A1+), `verdict` (`sufficient` / `insufficient` / `unknown`) under a named policy profile (`payment/v1` needs A2, `data_share/v1` and `follow_instructions/v1` need A1), `what_is_proven`, `proof`, `expires_at`, `next_step`, signature. Unlisted domain → `unknown`, never "failed". |
-| `get_passport(entity_domain)` | The full fact passport: facts with `attestation_status` / `evidence_class`, `as_of`, `effective_expiry`, `stale`, plus the attestation block, `passport_hash` and signature. |
+| `get_passport(entity_domain)` | The full fact passport: facts with `attestation_status` / `evidence_class`, `as_of`, `effective_expiry`, `stale`, plus the attestation block and `passport_hash`. When the registry provides the canonical signed passport, the complete document is forwarded unchanged. |
 | `ask(entity_domain, question)` | A question answered **only** from that entity's facts, signed (`passport_hash` + registry signature). A refusal means the passport has no such fact. |
 | `search_entities(query, limit=20)` | Find entities by name / domain / vertical (literal substring, ≥3 chars); each result carries its level. |
 | `list_entities()` | The registry (first 500 + total). |
@@ -74,6 +74,16 @@ never financial advice.** Verify the signature against
 - `check_trust.expires_at` is the earliest effective expiry of the public facts considered in the response: use it as a time to re-read the facts. Do not treat it as revocation of a domain proof or the expiry date of A1. Use each fact's own `effective_expiry` and `stale` fields before relying on that fact.
 - A0 means claimed, not independently verified. An unlisted domain has unknown status, not failed verification. If the registry is unavailable or current proof is required and not supplied, do not infer a positive result.
 - Verify a signed `check_trust` response against Intesta's [public signing key](https://intesta.io/.well-known/intesta-key), and do not modify the signed payload before verification. See the [trust ladder and agent guidance](https://intesta.io/api/v1/trust-ladder).
+
+## Passport compatibility
+
+The client prefers the complete registry-issued passport when the HTTP producer
+supports that endpoint. It forwards the full document unchanged, including any
+domain-control status and issuer signature. If the endpoint is not yet available,
+a legacy passport is assembled from attestation and facts. This combined view
+has no top-level signature: if the facts endpoint signed its own document, that
+unchanged signed document is available as `signed_facts`. An outage is reported
+as an error rather than falling back to a potentially misleading older view.
 
 ## Development
 
