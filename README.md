@@ -68,6 +68,13 @@ A verdict is the registry's proof measured against a published profile — **nev
 never financial advice.** Verify the signature against
 `https://intesta.io/.well-known/intesta-key` (see https://intesta.io/llms.txt).
 
+## Domain evidence and fact freshness
+
+- `check_trust` reports the proof Intesta has recorded for the domain. A1 is evidence that control was demonstrated by DNS TXT or HTTPS; it is not legal identity, a guarantee, or proof of every fact in the passport.
+- `check_trust.expires_at` is the earliest effective expiry of the public facts considered in the response: use it as a time to re-read the facts. Do not treat it as revocation of a domain proof or the expiry date of A1. Use each fact's own `effective_expiry` and `stale` fields before relying on that fact.
+- A0 means claimed, not independently verified. An unlisted domain has unknown status, not failed verification. If the registry is unavailable or current proof is required and not supplied, do not infer a positive result.
+- Verify a signed `check_trust` response against Intesta's [public signing key](https://intesta.io/.well-known/intesta-key), and do not modify the signed payload before verification. See the [trust ladder and agent guidance](https://intesta.io/api/v1/trust-ladder).
+
 ## Development
 
 ```
