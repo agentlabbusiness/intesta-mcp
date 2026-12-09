@@ -79,4 +79,4 @@ License: MIT. Publisher: DC ESCRYPT SL — https://intesta.io
 
 ## n8n integration
 
-Use the [built-in MCP Client Tool or HTTP guide](https://github.com/agentlabbusiness/intesta-public/blob/main/docs/n8n.md#dedicated-community-node), or install the optional [Intesta community node 0.1.1](https://www.npmjs.com/package/n8n-nodes-intesta/v/0.1.1) on self-hosted n8n. The npm publication is not official n8n verification.
+Use the [built-in MCP Client Tool or HTTP guide](https://github.com/agentlabbusiness/intesta-public/blob/main/docs/n8n.md#dedicated-community-node), or install the optional [Intesta community node 0.1.1](https://www.npmjs.com/package/n8n-nodes-intesta/v/0.1.1) on self-hosted n8n. The n8n Creator Portal submission is at Changes required after automated pre-checks. The npm publication is not official n8n verification.
