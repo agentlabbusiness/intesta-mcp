@@ -62,6 +62,10 @@ class ToolError(Exception):
     pass
 
 
+class EndpointNotFound(ToolError):
+    pass
+
+
 def _client() -> httpx.AsyncClient:
     base = os.environ.get("INTESTA_API_BASE", DEFAULT_BASE).rstrip("/")
     headers = {"User-Agent": f"intesta-mcp/{VERSION} (+https://intesta.io)",
@@ -80,7 +84,7 @@ async def _request(method: str, path: str, **kw) -> dict:
             await asyncio.sleep(min(float(r.headers.get("Retry-After", "1") or 1), 10))
             r = await c.request(method, path, **kw)
         if r.status_code == 404:
-            raise ToolError(f"Not found: {method} {path}. The domain may not be in the "
+            raise EndpointNotFound(f"Not found: {method} {path}. The domain may not be in the "
                             "registry — call check_trust(domain) for an unlisted domain.")
         if r.status_code >= 400:
             raise ToolError(f"Intesta API {r.status_code} on {method} {path}: {r.text[:300]}")
@@ -136,6 +140,22 @@ async def _get_passport(entity_domain: str) -> str:
     effective_expiry and stale — do not rely on a stale fact. Same shape as
     the remote server's get_passport."""
     d = _norm_domain(entity_domain)
+    try:
+        passport = await _request("GET", f"/v1/entities/{d}/passport")
+    except EndpointNotFound:
+        # Continue with the older API until the canonical endpoint is deployed.
+        # Other errors must surface, not silently lose newer lifecycle evidence.
+        pass
+    else:
+        if (not isinstance(passport, dict) or passport.get("entity") != d
+                or not isinstance(passport.get("facts"), list)
+                or not isinstance(passport.get("attestation"), dict)):
+            raise ToolError("Invalid canonical Intesta passport")
+        if passport.get("domain_control") is not None and not passport.get("signature"):
+            raise ToolError("Unsigned Intesta domain-control evidence")
+        # No filtering, augmentation or signature splicing: consumers can
+        # verify the issuer signature over the complete canonical document.
+        return json.dumps(passport)
     att = await _request("GET", f"/v1/attestation/{d}")
     if not att.get("known", att.get("status") != "not_checked"):
         raise ToolError(f"entity_not_found: {d} is not a published entity of the registry — "
@@ -149,9 +169,10 @@ async def _get_passport(entity_domain: str) -> str:
            "count": len(facts.get("facts", [])), "facts": facts.get("facts", []),
            "passport_hash": facts.get("passport_hash") or att.get("passport_hash"),
            "as_of": facts.get("as_of")}
-    for k in ("signature", "signature_key_url"):
-        if k in facts:
-            out[k] = facts[k]
+    if facts.get("signature"):
+        # This signature authenticates the facts response, not the combined
+        # legacy view. Keep the original document intact and explicitly scoped.
+        out["signed_facts"] = facts
     return json.dumps(out)
 
 

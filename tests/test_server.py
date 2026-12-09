@@ -150,14 +150,17 @@ async def test_check_trust_normalises_url_and_www(api):
     assert api.calls[-1] == ("GET", "/api/v1/check-trust/acme.com")
 
 
-async def test_get_passport_matches_remote_shape_with_freshness(api):
+async def test_get_passport_legacy_shape_with_freshness_and_scoped_signature(api):
     out = _payload(await _call("get_passport", {"entity_domain": "acme.com"}))
     assert out["entity"] == "acme.com" and out["count"] == 2
     assert out["attestation"]["level"] == "A1" and out["attested"] is True
     f = out["facts"][0]
     assert f["evidence_class"] == "auto_collected" and f["stale"] is False and f["effective_expiry"]
-    assert out["passport_hash"] and out["signature"]
-    assert [c[1] for c in api.calls] == ["/api/v1/attestation/acme.com", "/api/v1/entities/acme.com/facts"]
+    assert out["passport_hash"] and "signature" not in out
+    assert out["signed_facts"]["signature"] == {"alg": "Ed25519", "sig": "x"}
+    assert [c[1] for c in api.calls] == ["/api/v1/entities/acme.com/passport",
+                                        "/api/v1/attestation/acme.com",
+                                        "/api/v1/entities/acme.com/facts"]
 
 
 async def test_get_passport_unknown_domain_is_error(api):
@@ -224,3 +227,40 @@ async def test_optional_key_sent_when_present_never_returned(monkeypatch):
     r = await _call("get_trust_ladder", {})
     assert seen["auth"] == "Bearer ik_secret"
     assert "ik_secret" not in "".join(c.text for c in r.content)
+
+
+async def test_get_passport_preserves_the_complete_signed_document(api):
+    passport = {"entity": "acme.com", "attestation": {"level": "A1"},
+                "count": 1, "facts": [{"statement": "Example", "stale": True}],
+                "domain_control": {"state": "verified_once", "method": "https"},
+                "signed_at": "2026-12-04T00:00:00Z",
+                "signature": {"alg": "Ed25519", "sig": "fixture"}}
+    def handler(request):
+        api.calls.append((request.method, request.url.path))
+        return httpx.Response(200, json=passport)
+    srv.configure(transport=httpx.MockTransport(handler))
+    result = await _call("get_passport", {"entity_domain": "acme.com"})
+    assert not result.isError and _payload(result) == passport
+    assert api.calls == [("GET", "/api/v1/entities/acme.com/passport")]
+
+
+@pytest.mark.parametrize("response", [
+    {"entity": "other.example", "attestation": {}, "facts": []},
+    {"entity": "acme.com", "attestation": {}, "facts": [],
+     "domain_control": {"state": "verified_once"}},
+])
+async def test_get_passport_rejects_mismatched_entity_or_unsigned_lifecycle(response):
+    srv.configure(transport=httpx.MockTransport(lambda _: httpx.Response(200, json=response)))
+    result = await _call("get_passport", {"entity_domain": "acme.com"})
+    assert result.isError
+
+
+async def test_get_passport_never_downgrades_on_upstream_error():
+    calls = []
+    def handler(request):
+        calls.append(request.url.path)
+        return httpx.Response(503, json={"detail": "temporarily unavailable"})
+    srv.configure(transport=httpx.MockTransport(handler))
+    result = await _call("get_passport", {"entity_domain": "acme.com"})
+    assert result.isError
+    assert calls == ["/api/v1/entities/acme.com/passport"]
