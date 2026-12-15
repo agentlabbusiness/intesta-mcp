@@ -66,7 +66,7 @@ check_trust("darkpanther.eu", purpose="data_share")
 
 A verdict is the registry's proof measured against a published profile — **never a guarantee,
 never financial advice.** Verify the signature against
-`https://intesta.io/.well-known/intesta-key` (see https://intesta.io/llms.txt).
+`https://intesta.io/.well-known/intesta-key` (see https://intesta.io/llms.txt). Before using the result for an automated decision, follow the [signed decision validation rules](https://github.com/agentlabbusiness/intesta-public/blob/main/docs/trust-decision-validation.md), including the strict expiry check.
 
 ## Development
 
@@ -79,4 +79,4 @@ License: MIT. Publisher: DC ESCRYPT SL — https://intesta.io
 
 ## n8n integration
 
-Use the [built-in MCP Client Tool or HTTP guide](https://github.com/agentlabbusiness/intesta-public/blob/main/docs/n8n.md#dedicated-community-node), or install the optional [Intesta community node 0.1.1](https://www.npmjs.com/package/n8n-nodes-intesta/v/0.1.1) on self-hosted n8n. The n8n Creator Portal submission is at Changes required after automated pre-checks. The npm publication is not official n8n verification.
+Use the [built-in MCP Client Tool or HTTP guide](https://github.com/agentlabbusiness/intesta-public/blob/main/docs/n8n.md), or install [`n8n-nodes-intesta`](https://www.npmjs.com/package/n8n-nodes-intesta) on self-hosted n8n. n8n approved version 0.1.4; public listing and in-editor installation on n8n Cloud are pending n8n’s rollout.
