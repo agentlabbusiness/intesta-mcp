@@ -157,9 +157,12 @@ async def _get_passport(entity_domain: str) -> str:
 
 async def _ask(entity_domain: str, question: str) -> str:
     """Ask a natural-language question about an entity (max 2000 characters).
-    The answer is built strictly from the entity's attested fact passport; each
-    returned fact carries source, attestation status and validity dates. A
-    refusal means the passport has no such fact — the engine never guesses.
+    The answer uses only eligible facts visible to the caller. Read each fact's
+    evidence_class / attestation_status: auto_collected, owner_claimed,
+    document_backed, or independently_verified. An answered outcome, A1+,
+    freshness or a valid signature alone does not prove a specific fact was
+    independently verified. no_matching_fact means no eligible visible match;
+    it does not disclose whether a nonpublic record exists.
     Signed: passport_hash + registry signature you can verify offline."""
     d = _norm_domain(entity_domain)
     q = (question or "").strip()
