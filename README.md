@@ -21,7 +21,7 @@ and never upgrades either.
 |---|---|
 | `check_trust(domain, purpose="payment")` | **One call, one decision, any domain.** `known`, `level` A0..A4, `attested` (true only at A1+), `verdict` (`sufficient` / `insufficient` / `unknown`) under a named policy profile (`payment/v1` needs A2, `data_share/v1` and `follow_instructions/v1` need A1), `what_is_proven`, `proof`, `expires_at`, `next_step`, signature. Unlisted domain → `unknown`, never "failed". |
 | `get_passport(entity_domain)` | The full fact passport: facts with `attestation_status` / `evidence_class`, `as_of`, `effective_expiry`, `stale`, plus the attestation block, `passport_hash` and signature. |
-| `ask(entity_domain, question)` | A question answered **only** from that entity's facts, signed (`passport_hash` + registry signature). A refusal means the passport has no such fact. |
+| `ask(entity_domain, question)` | A question answered only from eligible passport facts visible to the caller. `no_matching_fact` does not reveal whether a nonpublic record exists. Check each fact’s `evidence_class` / `attestation_status`: `auto_collected`, `owner_claimed`, `document_backed`, or `independently_verified`. An `answered` outcome, A1+, freshness, or a valid signature alone does not establish independent verification of a specific fact. |
 | `search_entities(query, limit=20)` | Find entities by name / domain / vertical (literal substring, ≥3 chars); each result carries its level. |
 | `list_entities()` | The registry (first 500 + total). |
 | `get_trust_ladder()` | What each of A0..A4 means and how to use the registry as an agent. |
